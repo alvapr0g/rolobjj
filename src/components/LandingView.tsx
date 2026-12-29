@@ -7,6 +7,7 @@ import { useSequence } from '../lib/motion';
 import { AuthPanel, Mode, PrivacyPanel } from './AuthPanel';
 import { BeltStrip } from './BeltStrip';
 import { Figure } from './Figure';
+import { Logo } from './Logo';
 import { MapExplorer } from './MapaView';
 
 const SAMPLE = { next: 'Azul', sessionsCompleted: 74, sessionsRequired: 120, techMastered: 0, techTotal: 0, percent: 0, monthsInBelt: 0 } as const;
@@ -20,7 +21,7 @@ export function LandingView() {
   return (
     <div className="overflow-x-clip">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] md:px-10 md:pt-6">
-        <span className="text-2xl font-[850] tracking-tight" style={{ fontStretch: '125%' }}>ROLO</span>
+        <Logo />
         <button type="button" onClick={() => setAuth('login')} className="btn btn-quiet">Entrar</button>
       </header>
 
