@@ -3,5 +3,10 @@
     "database": "ai-studio-rolobjjtracker-3a4dd354-facd-41ec-bf08-ef9feaabf9a0",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
+  },
+  "emulators": {
+    "auth": { "port": 9099 },
+    "firestore": { "port": 8080 },
+    "ui": { "enabled": false }
   }
 }

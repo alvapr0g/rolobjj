@@ -1,4 +1,4 @@
-import { Belt, Technique, TrainingSession, UserProfile } from '../types';
+import { Belt, TechNote, Technique, TrainingSession, UserProfile } from '../types';
 import { addDays, daysBetween, parseISODate, startOfWeek, toISODate } from './dates';
 
 export const BELTS: Belt[] = ['Blanco', 'Azul', 'Morado', 'Marrón', 'Negro'];
@@ -27,39 +27,47 @@ export function visibleTechniques(belt: Belt, techniques: Technique[]): Techniqu
   return techniques.filter((t) => !t.minBelt || rank >= BELTS.indexOf(t.minBelt));
 }
 
+/** Forma de la costura del cinturón: una puntada por clase requerida. */
+export const STITCH_ROWS: Record<Belt, number> = { Blanco: 6, Azul: 8, Morado: 10, Marrón: 10, Negro: 10 };
+
+/** Técnicas dominadas: las que el alumno marcó como "me sale en rolling" más las validadas por su profesor. */
+export function masteredIds(validatedIds: Set<string>, notes: Pick<TechNote, 'id' | 'level'>[]): Set<string> {
+  return new Set([...validatedIds, ...notes.filter((n) => n.level === 2).map((n) => n.id)]);
+}
+
 export type Progress = {
   next: Belt | null;
   sessionsCompleted: number;
   sessionsRequired: number;
-  techValidated: number;
+  techMastered: number;
   techTotal: number;
   percent: number;
   monthsInBelt: number;
 };
 
 export function computeProgress(
-  profile: Pick<UserProfile, 'belt' | 'beltSince'>,
+  profile: Pick<UserProfile, 'belt' | 'beltSince'> & { priorSessions?: number },
   sessions: TrainingSession[],
-  validatedIds: Set<string>,
+  mastered: Set<string>,
   techniques: Technique[],
   today: Date = new Date(),
 ): Progress {
   const next = nextBelt(profile.belt);
-  const sessionsCompleted = sessions.filter((s) => s.date >= profile.beltSince).length;
+  const sessionsCompleted = (profile.priorSessions ?? 0) + sessions.filter((s) => s.date >= profile.beltSince).length;
   const sessionsRequired = SESSIONS_REQUIRED[profile.belt];
   const required = techniquesForBelt(profile.belt, techniques);
-  const techValidated = required.filter((t) => validatedIds.has(t.id)).length;
+  const techMastered = required.filter((t) => mastered.has(t.id)).length;
   const techTotal = required.length;
 
   let percent = 100;
   if (next) {
     const sp = sessionsRequired > 0 ? Math.min(sessionsCompleted / sessionsRequired, 1) : 1;
-    const tp = techTotal > 0 ? Math.min(techValidated / techTotal, 1) : null;
+    const tp = techTotal > 0 ? Math.min(techMastered / techTotal, 1) : null;
     percent = Math.round((tp === null ? sp : sp * 0.4 + tp * 0.6) * 100);
   }
 
   const monthsInBelt = Math.max(0, Math.floor(daysBetween(parseISODate(profile.beltSince), today) / 30.44));
-  return { next, sessionsCompleted, sessionsRequired, techValidated, techTotal, percent, monthsInBelt };
+  return { next, sessionsCompleted, sessionsRequired, techMastered, techTotal, percent, monthsInBelt };
 }
 
 /** Siete booleanos (lunes→domingo) con los días entrenados esta semana. */
@@ -69,25 +77,14 @@ export function weekDays(sessions: TrainingSession[], today: Date = new Date()):
   return Array.from({ length: 7 }, (_, i) => dates.has(toISODate(addDays(start, i))));
 }
 
-/** Racha más larga de días consecutivos con entrenamiento. */
-export function bestStreak(sessions: TrainingSession[]): number {
-  const days = Array.from(new Set(sessions.map((s) => s.date))).sort();
-  let best = 0;
-  let run = 0;
-  let prev: Date | null = null;
-  for (const d of days) {
-    const cur = parseISODate(d);
-    run = prev && daysBetween(prev, cur) === 1 ? run + 1 : 1;
-    best = Math.max(best, run);
-    prev = cur;
-  }
-  return best;
-}
-
-export function techniqueOfTheDay(techniques: Technique[], today: Date = new Date()): Technique | undefined {
-  if (techniques.length === 0) return undefined;
-  const dayNumber = Math.floor(daysBetween(new Date(today.getFullYear(), 0, 0), today));
-  return techniques[dayNumber % techniques.length];
+/** Clases por semana (la última es la actual), para la vista de constancia. */
+export function weeklyCounts(sessions: TrainingSession[], weeks: number, today: Date = new Date()): { start: string; count: number }[] {
+  const current = startOfWeek(today);
+  return Array.from({ length: weeks }, (_, i) => {
+    const start = toISODate(addDays(current, (i - weeks + 1) * 7));
+    const end = toISODate(addDays(current, (i - weeks + 2) * 7));
+    return { start, count: sessions.filter((s) => s.date >= start && s.date < end).length };
+  });
 }
 
 export type PerformanceStats = {

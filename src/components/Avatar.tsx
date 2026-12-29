@@ -1,6 +1,6 @@
 export function Avatar({ name, src, className = 'w-10 h-10' }: { name: string; src?: string; className?: string }) {
   if (src) {
-    return <img src={src} alt={`Foto de ${name}`} className={`${className} rounded-full object-cover bg-rolo-surface`} />;
+    return <img src={src} alt={`Foto de ${name}`} className={`${className} rounded-full object-cover bg-sheet`} />;
   }
   const initials = name
     .split(/\s+/)
@@ -12,7 +12,7 @@ export function Avatar({ name, src, className = 'w-10 h-10' }: { name: string; s
     <div
       role="img"
       aria-label={`Avatar de ${name}`}
-      className={`${className} rounded-full bg-rolo-gold text-rolo-bg font-bold flex items-center justify-center shrink-0 select-none`}
+      className={`${className} rounded-full bg-accent text-on-accent font-bold flex items-center justify-center shrink-0 select-none`}
     >
       <span aria-hidden="true">{initials || '?'}</span>
     </div>

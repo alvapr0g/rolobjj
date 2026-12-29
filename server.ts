@@ -22,7 +22,7 @@ async function startServer() {
   app.use(express.json({ limit: '10kb' }));
 
   app.all('/api/*', async (req, res) => {
-    const r = await handleApi({ method: req.method, path: req.path, authorization: req.headers.authorization });
+    const r = await handleApi({ method: req.method, path: req.path, authorization: req.headers.authorization, body: req.body });
     res.status(r.status).json(r.body);
   });
 
