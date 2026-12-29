@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { cleanOrganized } from '../server/organize';
+import { LINKS } from '../src/data/links';
+import { POSITIONS, SCENES } from '../src/data/scenes';
 import { TECHNIQUES } from '../src/data/techniques';
+import { between, limbPath } from '../src/lib/figure';
 import { habitsMet, proteinTarget } from '../src/lib/nutrition';
 import { computeProgress, masteredIds, weeklyCounts } from '../src/lib/progress';
 import { applyRecall, dueNotes, LADDER, newNote, notesFromSession, techniqueId } from '../src/lib/review';
@@ -70,5 +73,29 @@ describe('respuesta de la IA', () => {
     expect(r.techniques[1].tip).toHaveLength(300);
     expect(r.focus).toBe('');
     expect(cleanOrganized(null)).toEqual({ techniques: [], focus: '' });
+  });
+});
+
+describe('técnicas animadas', () => {
+  it('toda técnica tiene su lugar en el mapa y sus enlaces existen', () => {
+    const ids = new Set(TECHNIQUES.map((t) => t.id));
+    expect(Object.keys(LINKS).sort()).toEqual([...ids].sort());
+    for (const l of Object.values(LINKS)) if (l.next) expect(ids.has(l.next.id)).toBe(true);
+  });
+  it('cada fundamento del blanco tiene un cuadro de inicio y uno por clave', () => {
+    for (const t of TECHNIQUES.filter((x) => x.level === 'Blanco')) expect([t.id, SCENES[t.id]?.length]).toEqual([t.id, t.keys!.length + 1]);
+  });
+  it('se puede avanzar desde cualquier posición', () => {
+    for (const p of POSITIONS) expect(Object.values(LINKS).some((l) => l.from === p.id)).toBe(true);
+  });
+  it('los dibujos nunca se salen del lienzo ni atraviesan el suelo, tampoco a mitad de camino', () => {
+    for (const [id, frames] of Object.entries(SCENES)) for (let i = 0; i < frames.length - 1; i++) for (let t = 0; t <= 1; t += 0.1) for (const who of ['a', 'b'] as const) {
+      const r = between(frames[i][who], frames[i + 1][who], t);
+      const nums = [r.head, r.hip, ...(['nh', 'fh', 'nf', 'ff'] as const).flatMap((k) => limbPath(r[k]).slice(1).split('L').map((x) => x.split(' ').map(Number)))];
+      for (const [x, y] of nums) {
+        expect(Number.isFinite(x) && x > 14 && x < 316, `${id} ${i} ${who} x=${x}`).toBe(true);
+        expect(y > 18 && y <= 173, `${id} ${i} ${who} y=${y}`).toBe(true);
+      }
+    }
   });
 });

@@ -2,17 +2,16 @@ import { FormEvent, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAppContext } from '../context';
 import { authErrorMessage } from '../lib/authErrors';
-import { BeltStrip } from './BeltStrip';
 import { Panel } from './ui';
 
-type Mode = 'login' | 'signup' | 'reset';
+export type Mode = 'login' | 'signup' | 'reset';
 
 const inputClass = 'field';
 const labelClass = 'mb-1.5 block font-semibold';
 
-export function LoginView() {
-  const { signInEmail, signUpEmail, signInGoogle, resetPassword } = useAppContext();
-  const [mode, setMode] = useState<Mode>('login');
+export function AuthPanel({ initial, onClose, onPrivacy }: { initial: Mode; onClose: () => void; onPrivacy: () => void }) {
+  const { isDemo, signInEmail, signUpEmail, signInGoogle, resetPassword } = useAppContext();
+  const [mode, setMode] = useState<Mode>(initial);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,7 +19,6 @@ export function LoginView() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [showPrivacy, setShowPrivacy] = useState(false);
 
   const switchMode = (m: Mode) => {
     setMode(m);
@@ -60,23 +58,17 @@ export function LoginView() {
   const title = mode === 'login' ? 'Entra a tu cuenta' : mode === 'signup' ? 'Crea tu cuenta' : 'Recupera tu contraseña';
   const submitLabel = mode === 'login' ? 'Entrar' : mode === 'signup' ? 'Crear cuenta' : 'Enviar enlace';
 
-  const sample = { next: 'Azul', sessionsCompleted: 74, sessionsRequired: 120, techMastered: 0, techTotal: 0, percent: 0, monthsInBelt: 0 } as const;
+  if (isDemo) {
+    return (
+      <Panel title="Entrar a la demo" onClose={onClose} footer={<button type="button" onClick={() => run(signInGoogle)} className="btn btn-main w-full">Entrar a la demo</button>}>
+        <p>En esta demo no hace falta cuenta. Entras con datos inventados que quedan solo en este dispositivo.</p>
+      </Panel>
+    );
+  }
 
   return (
-    <main className="flex min-h-dvh flex-col pb-10">
-      <div className="mx-auto w-full max-w-5xl px-5 pt-10 md:px-10 md:pt-16">
-        <p className="text-5xl font-[850] tracking-tight md:text-8xl" style={{ fontStretch: '125%' }}>ROLO</p>
-      </div>
-      <div className="mt-6"><BeltStrip belt="Blanco" degree={3} progress={sample} /></div>
-
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-5 pt-7 md:grid-cols-[1.2fr_1fr] md:gap-16 md:px-10 md:pt-12">
-        <section aria-label="Qué es ROLO">
-          <h1 className="text-2xl md:text-4xl">Lo que viste en clase, sin que se te olvide</h1>
-          <p className="mt-3 max-w-prose text-soft md:text-lg">Anota cada entrenamiento en un minuto. ROLO te recuerda las técnicas justo antes de que se borren y cose tu avance hacia el próximo cinturón.</p>
-        </section>
-
-        <section className="sheet md:p-7" aria-labelledby="login-title">
-          <h2 id="login-title" className="mb-5 text-xl">{title}</h2>
+    <Panel title={title} onClose={onClose}>
+      <div>
           {mode !== 'reset' && (
             <>
               <button type="button" disabled={busy} onClick={() => run(signInGoogle)} className="btn btn-quiet w-full">
@@ -125,21 +117,22 @@ export function LoginView() {
           <div className="mt-3 flex flex-col items-start">
             {mode === 'login' && <button type="button" onClick={() => switchMode('reset')} className="btn-text">Olvidé mi contraseña</button>}
             <button type="button" onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')} className="btn-text">{mode === 'login' ? 'Crear una cuenta' : 'Ya tengo cuenta'}</button>
-            <button type="button" onClick={() => setShowPrivacy(true)} className="btn-text text-soft">Cómo se usan mis datos</button>
+            <button type="button" onClick={() => onPrivacy()} className="btn-text text-soft">Cómo se usan mis datos</button>
           </div>
-        </section>
       </div>
+    </Panel>
+  );
+}
 
-      {showPrivacy && (
-        <Panel title="Tus datos" onClose={() => setShowPrivacy(false)}>
+export function PrivacyPanel({ onClose }: { onClose: () => void }) {
+  return (
+    <Panel title="Tus datos" onClose={onClose}>
           <div className="flex max-w-prose flex-col gap-3">
             <p>ROLO guarda tu correo, tu nombre, tu cinturón, tus clases, tu cuaderno de técnicas y tu registro de comida, sueño y peso. Se almacenan en Firebase, de Google.</p>
             <p>El cuaderno, la comida, el sueño y el peso solo los ves tú. Un profesor de ROLO puede ver tu perfil y tus clases, con sus notas.</p>
             <p>Si usas “Leer mi ritmo con IA”, se envían solo números. Si usas “Sacar técnicas y tips con IA”, se envía el texto que escribiste sobre esa clase. Nada de esto ocurre si no tocas el botón.</p>
             <p className="text-soft">Texto informativo: antes de ofrecer ROLO a otras personas, conviene revisarlo con un profesional.</p>
           </div>
-        </Panel>
-      )}
-    </main>
+    </Panel>
   );
 }

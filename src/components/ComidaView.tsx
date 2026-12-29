@@ -58,7 +58,7 @@ export function ComidaView() {
                 <li key={d.date} className="flex flex-col items-center gap-1.5"
                   aria-label={`${parseISODate(d.date).toLocaleDateString('es', { weekday: 'long' })}: ${d.logged ? `${d.met} de 3 hábitos` : 'sin anotar'}`}>
                   <span className="flex h-20 w-full flex-col-reverse gap-1 rounded-lg bg-well p-1" aria-hidden="true">
-                    {[0, 1, 2].map((i) => <span key={i} className={`flex-1 rounded ${i < d.met ? 'bg-accent' : ''}`} />)}
+                    {[0, 1, 2].map((i) => <span key={i} className={`flex-1 rounded ${i < d.met ? 'rise bg-accent' : ''}`} />)}
                   </span>
                   <span className="text-[0.9375rem] text-soft" aria-hidden="true">{parseISODate(d.date).toLocaleDateString('es', { weekday: 'short' }).slice(0, 3)}</span>
                 </li>

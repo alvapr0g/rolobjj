@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useAppContext } from '../context';
 import { applyRecall, BATCH, dueNotes, Recall } from '../lib/review';
 import { TechNote, ViewState } from '../types';
-import { ErrorNote, Page, useSave } from './ui';
+import { TechniquePlayer } from './TechniquePlayer';
+import { ErrorNote, Page, TipText, useSave } from './ui';
 
 const ANSWERS: { value: Recall; label: string; hint: string }[] = [
   { value: 'nada', label: 'Se me borró', hint: 'Vuelve mañana' },
@@ -46,32 +47,27 @@ export function RepasoView({ onNavigate }: { onNavigate: (v: ViewState) => void 
     if (await run(() => saveNote(applyRecall(note, recall, today)))) {
       setOpen(false);
       setIndex(index + 1);
+      window.scrollTo(0, 0);
     }
   };
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-5 pb-6 pt-6 md:px-10 md:pt-10">
       <p className="text-soft">Técnica {index + 1} de {batch.length}</p>
-      <h1 className="mt-1 text-4xl md:text-5xl">{note.name}</h1>
+      <h1 key={note.id} className="arrive mt-1 text-4xl md:text-5xl">{note.name}</h1>
       <p className="mt-4 max-w-prose text-lg">Cierra los ojos y hazla en tu cabeza: ¿qué agarras primero?, ¿dónde va tu cadera?, ¿cómo termina?</p>
 
       {open ? (
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="arrive mt-6 flex flex-col gap-6">
           {note.tips.length > 0 && (
             <section aria-labelledby="mis-tips">
               <h2 id="mis-tips" className="mb-2 text-lg">Lo que anotaste</h2>
               <ul className="flex flex-col gap-2">
-                {note.tips.slice(0, 3).map((t, i) => <li key={i} className="rounded-lg bg-tape px-4 py-3 font-medium text-[#17202e]">{t.text}</li>)}
+                {note.tips.slice(0, 3).map((t, i) => <li key={i} className="rounded-lg bg-tape px-4 py-3 font-medium text-[#17202e]"><TipText>{t.text}</TipText></li>)}
               </ul>
             </section>
           )}
-          {tech?.keys && (
-            <section aria-labelledby="claves">
-              <h2 id="claves" className="mb-2 text-lg">Las tres claves</h2>
-              <ol className="list-decimal space-y-1.5 pl-5">{tech.keys.map((k) => <li key={k}>{k}</li>)}</ol>
-            </section>
-          )}
-          {!tech?.keys && tech && <p>{tech.description}</p>}
+          {tech && <TechniquePlayer id={tech.id} />}
           {inClass && <section aria-labelledby="de-clase"><h2 id="de-clase" className="mb-1 text-lg">De esa clase</h2><p className="text-soft">{inClass.notes}</p></section>}
           {!tech && !note.tips.length && !inClass && <p className="text-soft">Todavía no tienes tips de esta técnica. Pregúntale a tu profe en la próxima clase y anótalo en el cuaderno.</p>}
         </div>
@@ -91,7 +87,7 @@ export function RepasoView({ onNavigate }: { onNavigate: (v: ViewState) => void 
             </div>
           </fieldset>
         ) : (
-          <button onClick={() => setOpen(true)} className="btn btn-main w-full sm:w-auto">Ver mis notas</button>
+          <button onClick={() => setOpen(true)} className="btn btn-main w-full sm:w-auto">Ver cómo era</button>
         )}
         <div className="mt-3"><ErrorNote>{error}</ErrorNote></div>
       </div>
