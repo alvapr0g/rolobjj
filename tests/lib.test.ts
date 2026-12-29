@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanOrganized } from '../server/organize';
+import { ACADEMIES, searchAcademies } from '../src/data/academies';
 import { LINKS } from '../src/data/links';
 import { POSITIONS, SCENES } from '../src/data/scenes';
 import { TECHNIQUES } from '../src/data/techniques';
@@ -97,5 +98,23 @@ describe('técnicas animadas', () => {
         expect(y > 18 && y <= 173, `${id} ${i} ${who} y=${y}`).toBe(true);
       }
     }
+  });
+});
+
+describe('academias', () => {
+  it('todas tienen dirección, fuente, nombre único y caen dentro de Chile', () => {
+    expect(new Set(ACADEMIES.map((a) => a.name)).size).toBe(ACADEMIES.length);
+    for (const a of ACADEMIES) {
+      const [lon, lat] = a.coordinates;
+      expect(lon > -76 && lon < -66 && lat > -56 && lat < -17, a.name).toBe(true);
+      expect(a.address && a.source.startsWith('https://'), a.name).toBeTruthy();
+    }
+  });
+
+  it('busca por ciudad, región o nombre sin tildes', () => {
+    expect(searchAcademies('chiloe').map((a) => a.name)).toContain('Centro de entrenamiento Valhalla Chiloé');
+    expect(searchAcademies('valhalla castro')).toHaveLength(1);
+    expect(searchAcademies('  ')).toHaveLength(ACADEMIES.length);
+    expect(searchAcademies('zzz')).toEqual([]);
   });
 });
