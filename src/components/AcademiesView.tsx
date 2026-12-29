@@ -27,6 +27,7 @@ export function AcademiesView() {
   const [rotation, setRotation] = useState<[number, number, number]>(CHILE);
   const [scale, setScale] = useState(CHILE_SCALE);
   const mapRef = useRef<HTMLDivElement>(null);
+  const cards = useRef(new Map<string, HTMLLIElement>());
   const [selected, setSelected] = useState<Academy | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const live = useRef({ scale, rotation });
@@ -100,7 +101,10 @@ export function AcademiesView() {
 
   const focusOn = (a: Academy) => {
     setSelected(a);
-    mapRef.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    // En computador el mapa queda fijo y la lista se mueve hasta la ficha; en el teléfono se sube al mapa.
+    const wide = window.matchMedia('(min-width: 1024px)').matches;
+    const target = wide ? cards.current.get(a.name) : mapRef.current;
+    target?.scrollIntoView({ block: wide ? 'center' : 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
     fly(Math.max(CLOSE_SCALE, live.current.scale), [-a.coordinates[0], -a.coordinates[1], 0]);
   };
   const showAll = () => { setSelected(null); fly(CHILE_SCALE, CHILE); };
@@ -204,8 +208,10 @@ export function AcademiesView() {
           {!selected && <p className="text-center text-soft">Arrastra para moverte y junta o separa dos dedos para acercarte</p>}
           {selected && (
             <div className="text-center" aria-live="polite">
-              <p className="font-semibold">{selected.name}</p>
-              <p className="text-soft">{selected.address}, {selected.city}</p>
+              <div className={filtered.includes(selected) ? 'lg:sr-only' : undefined}>
+                <p className="font-semibold">{selected.name}</p>
+                <p className="text-soft">{selected.address}, {selected.city}</p>
+              </div>
               <button onClick={showAll} className="btn-text">Ver todo Chile</button>
             </div>
           )}
@@ -224,7 +230,9 @@ export function AcademiesView() {
                   <h3 className="mb-3 text-lg font-bold text-ink">{region}</h3>
                   <ul className="flex flex-col gap-3">
                     {filtered.filter((a) => a.region === region).map((a) => (
-                      <li key={a.name} className="rounded-xl bg-sheet p-4">
+                      <li key={a.name} ref={(el) => { if (el) cards.current.set(a.name, el); else cards.current.delete(a.name); }}
+                        aria-current={selected === a || undefined}
+                        className="rounded-xl border-2 border-transparent bg-sheet p-4 transition-colors aria-[current]:border-tape">
                         <div className="flex items-start justify-between gap-3">
                           <h4 className="font-bold text-ink">{a.name}</h4>
                           {a.style && <span className="shrink-0 rounded-full border border-line px-3 py-1 text-sm text-soft">{a.style}</span>}
