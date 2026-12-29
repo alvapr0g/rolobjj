@@ -7,6 +7,7 @@ import { ComidaView } from './components/ComidaView';
 import { CuadernoView } from './components/CuadernoView';
 import { HoyView } from './components/HoyView';
 import { LandingView } from './components/LandingView';
+import { Logo } from './components/Logo';
 import { LogView } from './components/LogView';
 import { MapaView } from './components/MapaView';
 import { PerfilView } from './components/PerfilView';
@@ -48,10 +49,7 @@ function useView(): [ViewState, (v: ViewState) => void] {
 }
 
 function Message({ children }: { children: ReactNode }) {
-  return <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center"><Wordmark />{children}</div>;
-}
-function Wordmark() {
-  return <span className="text-2xl font-[850] tracking-tight" style={{ fontStretch: '125%' }}>ROLO</span>;
+  return <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center"><Logo />{children}</div>;
 }
 
 function AppContent() {
@@ -100,7 +98,7 @@ function AppContent() {
   return (
     <div className="flex min-h-dvh">
       <aside className="app-side sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line p-5 md:flex">
-        <div className="px-3 pb-8 pt-3"><Wordmark /></div>
+        <div className="px-3 pb-8 pt-3"><Logo /></div>
         <nav aria-label="Principal" className="flex flex-col gap-1">
           {TABS.map((t) => (
             <a key={t.view} href={`#${t.view}`} aria-current={tab === t.view ? 'page' : undefined}
@@ -117,7 +115,7 @@ function AppContent() {
 
       <div className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
         <header className="flex items-center justify-between px-5 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
-          <Wordmark />
+          <Logo />
           <a href="#perfil" aria-label="Perfil" className="grid size-11 place-items-center"><Avatar name={profile.name} src={profile.avatar} className="size-9 text-sm" /></a>
         </header>
         {isDemo && <p className="mx-5 mt-2 rounded-lg bg-well px-3 py-2 text-[0.9375rem] md:mx-10 md:mt-5">Demo con datos inventados. Toca lo que quieras, nada sale de este dispositivo.</p>}
