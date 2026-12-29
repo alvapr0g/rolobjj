@@ -76,5 +76,5 @@ rateLimits                     uso del servidor
 - Límites por usuario: 5 análisis por hora y 20 ordenados por día, compartidos entre instancias mediante Firestore.
 
 ## Pendiente
-- La lista de academias es de ejemplo.
+- Las academias (`src/data/academies.ts`) cubren Chile y se mantienen a mano; faltan Arica, Atacama, Los Ríos y Aysén.
 - Antes de abrirla a otras personas: política de privacidad revisada, borrado de cuenta desde la app y roles por academia (hoy un profesor ve a todos los alumnos).
