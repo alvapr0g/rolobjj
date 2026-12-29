@@ -25,7 +25,43 @@ service cloud.firestore {
         && d.degree is int && d.degree >= 0 && d.degree <= 6
         && d.avatar is string && d.avatar.size() <= 150000
         && d.beltSince is string && d.beltSince.size() == 10
-        && d.role in ['alumno', 'profesor'];
+        && d.role in ['alumno', 'profesor']
+        && (!('priorSessions' in d) || inRange(d.priorSessions, 0, 2000));
+    }
+
+    function inRange(n, low, high) {
+      return n is int && n >= low && n <= high;
+    }
+
+    function isDate(s) {
+      return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function validNote(d) {
+      return d.keys().hasOnly(['id', 'name', 'position', 'custom', 'tips', 'level', 'step', 'due', 'lastSeen'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && d.position in ['De pie', 'Pases', 'Guardia', 'Control', 'Leg locks']
+        && d.custom is bool
+        && d.tips is list && d.tips.size() <= 40
+        && inRange(d.level, 0, 2)
+        && inRange(d.step, 0, 5)
+        && isDate(d.due)
+        && isDate(d.lastSeen);
+    }
+
+    function validNutrition(d) {
+      return d.keys().hasOnly(['date', 'protein', 'veg', 'water', 'sleep'])
+        && isDate(d.date)
+        && inRange(d.protein, 0, 8)
+        && inRange(d.veg, 0, 10)
+        && inRange(d.water, 0, 16)
+        && d.sleep is number && d.sleep >= 0 && d.sleep <= 14;
+    }
+
+    function validSettings(d) {
+      return d.keys().hasOnly(['trainDays', 'weightKg'])
+        && d.trainDays is list && d.trainDays.size() <= 7
+        && d.weightKg is number && d.weightKg >= 0 && d.weightKg <= 300;
     }
 
     match /users/{uid} {
@@ -48,8 +84,26 @@ service cloud.firestore {
           && request.resource.data.rpe is int
           && request.resource.data.rpe >= 1 && request.resource.data.rpe <= 10
           && request.resource.data.techniques is list && request.resource.data.techniques.size() <= 30
-          && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000;
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000
+          && (!('focus' in request.resource.data)
+            || (request.resource.data.focus is string && request.resource.data.focus.size() <= 200));
         allow delete: if isOwner(uid);
+      }
+
+      // Cuaderno, comida y ajustes (incluye el peso): solo los ve su dueño, tampoco el profesor.
+      match /techniques/{techniqueId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validNote(request.resource.data) && request.resource.data.id == techniqueId;
+      }
+
+      match /nutrition/{date} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validNutrition(request.resource.data) && request.resource.data.date == date;
+      }
+
+      match /private/settings {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validSettings(request.resource.data);
       }
     }
 

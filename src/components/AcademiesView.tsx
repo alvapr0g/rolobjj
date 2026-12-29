@@ -1,3 +1,4 @@
+import geoUrl from 'world-atlas/countries-110m.json?url';
 import { Search } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import {
@@ -9,7 +10,7 @@ import {
   Marker
 } from 'react-simple-maps';
 
-const geoUrl = "https://unpkg.com/world-atlas@2.0.2/countries-110m.json";
+
 
 type Academy = { name: string; city: string; coordinates: [number, number]; style: string };
 
@@ -57,36 +58,36 @@ export function AcademiesView() {
   const focusOn = (a: Academy) => setRotation([-a.coordinates[0], -a.coordinates[1], 0]);
 
   return (
-    <div className="w-full max-w-7xl mx-auto flex-1 overflow-y-auto pb-32 md:pb-12 p-6 flex flex-col gap-6 bg-rolo-bg h-full">
+    <div className="w-full max-w-7xl mx-auto flex-1 overflow-y-auto pb-32 md:pb-12 p-6 flex flex-col gap-6 bg-page h-full">
       <div className="flex justify-between items-center mt-4">
-        <h1 className="text-3xl font-bold text-white tracking-tight">Academias</h1>
+        <h1 className="text-3xl font-bold text-ink tracking-tight">Academias</h1>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-8 items-start h-full">
         <div className="w-full lg:w-1/2 flex flex-col gap-6">
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-rolo-text-muted" aria-hidden="true" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-soft" aria-hidden="true" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Buscar academia por ciudad, país o nombre"
               placeholder="Ciudad, país o academia..."
-              className="w-full bg-rolo-surface border border-transparent rounded-xl py-4 pl-11 pr-4 text-[13px] text-white focus:outline-none focus:border-rolo-gold/50 transition-colors placeholder:text-rolo-text-muted"
+              className="w-full bg-sheet border border-transparent rounded-xl py-4 pl-11 pr-4 text-[13px] text-ink focus:outline-none focus:border-accent/50 transition-colors placeholder:text-soft"
             />
           </div>
 
           {/* Globe Simulation */}
           <div className="relative w-full max-w-[320px] lg:max-w-md aspect-square mx-auto my-2 touch-none" role="img" aria-label={`Globo 3D con ${filtered.length} academias`}>
             {/* Floating Tooltip */}
-            <div className="absolute top-4 right-0 bg-rolo-surface/90 backdrop-blur-sm border border-white/10 rounded-xl p-3 z-10 shadow-xl pointer-events-none">
-              <p className="text-xs font-bold text-rolo-text-muted uppercase tracking-[0.15em] mb-1">Vista 3D</p>
-              <p className="text-xs text-white font-medium">Arrastra para rotar</p>
+            <div className="absolute top-4 right-0 bg-sheet border border-line rounded-xl p-3 z-10 shadow-xl pointer-events-none">
+              <p className="text-sm font-bold text-soft mb-1">Vista 3D</p>
+              <p className="text-sm text-ink font-medium">Arrastra para rotar</p>
             </div>
 
             {/* Globe */}
             <div 
-              className="w-full h-full rounded-full border border-rolo-gold/20 bg-gradient-to-br from-[#0a1f16] to-[#030a07] relative overflow-hidden flex items-center justify-center shadow-[0_0_40px_rgba(52,211,153,0.1)] cursor-grab active:cursor-grabbing"
+              className="w-full h-full rounded-full border border-accent/20 bg-well relative overflow-hidden flex items-center justify-center  cursor-grab active:cursor-grabbing"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -102,20 +103,20 @@ export function AcademiesView() {
                 height={320}
                 style={{ width: "100%", height: "100%" }}
               >
-                <Sphere stroke="#1A3A2C" strokeWidth={1} fill="transparent" id="sphere" />
-                <Graticule stroke="#12291F" strokeWidth={1} />
+                <Sphere stroke="var(--line)" strokeWidth={1} fill="transparent" id="sphere" />
+                <Graticule stroke="var(--line)" strokeWidth={1} />
                 <Geographies geography={geoUrl}>
                   {({ geographies }) =>
                     geographies.map((geo) => (
                       <Geography
                         key={geo.rsmKey}
                         geography={geo}
-                        fill="#1A3A2C"
-                        stroke="#071711"
+                        fill="var(--line)"
+                        stroke="var(--page)"
                         strokeWidth={0.5}
                         style={{
                           default: { outline: "none" },
-                          hover: { fill: "#34D399", outline: "none", transition: "all 0.2s" },
+                          hover: { fill: "var(--soft)", outline: "none", transition: "all 0.2s" },
                           pressed: { outline: "none" },
                         }}
                       />
@@ -126,8 +127,8 @@ export function AcademiesView() {
                 {/* Markers */}
                 {filtered.map((academy) => (
                   <Marker key={academy.name} coordinates={academy.coordinates}>
-                    <circle r={4} fill="#E6C05C" stroke="#071711" strokeWidth={1.5} className="shadow-lg" />
-                    <circle r={10} fill="#E6C05C" opacity={0.2} />
+                    <circle r={4} fill="var(--accent)" stroke="var(--page)" strokeWidth={1.5} className="shadow-lg" />
+                    <circle r={10} fill="var(--accent)" opacity={0.2} />
                   </Marker>
                 ))}
               </ComposableMap>
@@ -137,25 +138,25 @@ export function AcademiesView() {
          </div>
 
         <div className="w-full lg:w-1/2">
-          <h2 className="text-xs font-bold text-rolo-text-muted uppercase tracking-[0.15em] mb-4" aria-live="polite">
+          <h2 className="text-sm font-bold text-soft mb-4" aria-live="polite">
             {filtered.length} {filtered.length === 1 ? 'academia' : 'academias'}
           </h2>
           {filtered.length === 0 ? (
-            <p className="text-rolo-text-muted text-sm">No encontramos academias con “{query}”.</p>
+            <p className="text-soft text-sm">No encontramos academias con “{query}”.</p>
           ) : (
             <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4">
               {filtered.map((a) => (
                 <li key={a.name}>
                   <button
                     onClick={() => focusOn(a)}
-                    className="w-full text-left bg-rolo-surface p-5 rounded-[20px] border border-white/5 hover:border-rolo-gold/30 transition-colors flex flex-col gap-4"
+                    className="w-full text-left bg-sheet p-5 rounded-[20px] border border-line hover:border-accent/30 transition-colors flex flex-col gap-4"
                   >
-                    <h3 className="font-bold text-white text-[15px]">{a.name}</h3>
+                    <h3 className="font-bold text-ink text-[15px]">{a.name}</h3>
                     <div className="flex justify-between items-end">
-                      <span className="text-[13px] text-rolo-text-muted">{a.city}</span>
-                      <span className="px-3 py-1.5 rounded-full border border-white/20 text-xs text-white/80">{a.style}</span>
+                      <span className="text-[13px] text-soft">{a.city}</span>
+                      <span className="px-3 py-1.5 rounded-full border border-line text-sm text-soft">{a.style}</span>
                     </div>
-                    <span className="text-xs text-rolo-gold">Ver en el globo</span>
+                    <span className="text-sm text-accent">Ver en el globo</span>
                   </button>
                 </li>
               ))}
