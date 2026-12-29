@@ -1,6 +1,7 @@
 import geoUrl from 'world-atlas/countries-110m.json?url';
-import { Search } from 'lucide-react';
-import React, { useMemo, useRef, useState } from 'react';
+import nearUrl from 'world-atlas/countries-50m.json?url';
+import { Minus, Plus, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ComposableMap,
   Geographies,
@@ -12,59 +13,121 @@ import {
 
 import { type Academy, directionsUrl, searchAcademies } from '../data/academies';
 import { reducedMotion } from '../lib/motion';
+import { Page } from './ui';
 
 const CHILE: [number, number, number] = [71, 37, 0];
 const CHILE_SCALE = 440;
-const CLOSE_SCALE = 1000;
+const CLOSE_SCALE = 9000;
+const MIN_SCALE = 150, MAX_SCALE = 90000, STEP = 1.9;
+const clamp = (v: number) => Math.max(MIN_SCALE, Math.min(MAX_SCALE, v));
+/** De cerca se usa la costa detallada, y solo Chile con sus vecinos. */
+const NEAR_IDS = new Set(['152', '032', '604', '068', '858', '076', '600']);
 
 export function AcademiesView() {
   const [rotation, setRotation] = useState<[number, number, number]>(CHILE);
+  const [scale, setScale] = useState(CHILE_SCALE);
   const mapRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Academy | null>(null);
-  const scale = selected ? CLOSE_SCALE : CHILE_SCALE;
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const live = useRef({ scale, rotation });
+  live.current = { scale, rotation };
+  const tween = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(tween.current), []);
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => searchAcademies(query), [query]);
   const regions = useMemo(() => [...new Set(filtered.map((a) => a.region))], [filtered]);
 
+  /** Viaja a una escala y a un centro, acercando de forma pareja. */
+  const fly = (to: number, center?: [number, number, number]) => {
+    cancelAnimationFrame(tween.current);
+    const from = live.current, target = clamp(to), end = center ?? from.rotation;
+    if (reducedMotion()) { setScale(target); setRotation(end); return; }
+    const start = performance.now();
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / (center ? 700 : 260)), e = 1 - (1 - k) ** 3;
+      setScale(from.scale * (target / from.scale) ** e);
+      setRotation([0, 1, 2].map((i) => from.rotation[i] + (end[i] - from.rotation[i]) * e) as [number, number, number]);
+      if (k < 1) tween.current = requestAnimationFrame(tick);
+    };
+    tween.current = requestAnimationFrame(tick);
+  };
+  const pan = (dx: number, dy: number) => {
+    const drag = 57.3 / live.current.scale * (320 / (mapRef.current?.clientWidth || 320));
+    setRotation((r) => [r[0] + dx * drag / Math.max(0.2, Math.cos(r[1] * Math.PI / 180)), Math.max(-90, Math.min(90, r[1] - dy * drag)), r[2]]);
+  };
+
   const handlePointerDown = (e: React.PointerEvent) => {
-    setIsDragging(true);
-    setDragStart({ x: e.clientX, y: e.clientY });
-    e.currentTarget.setPointerCapture(e.pointerId);
+    cancelAnimationFrame(tween.current);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
-
+  /** Un dedo mueve; dos dedos acercan o alejan. */
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || !dragStart) return;
-    const drag = 60 / scale; // el mapa sigue al dedo también de cerca
-    const dx = e.clientX - dragStart.x;
-    const dy = e.clientY - dragStart.y;
-    setRotation((prev) => [prev[0] + dx * drag, Math.max(-90, Math.min(90, prev[1] - dy * drag)), prev[2]]);
-    setDragStart({ x: e.clientX, y: e.clientY });
+    const all = pointers.current, was = all.get(e.pointerId);
+    if (!was) return;
+    const now = { x: e.clientX, y: e.clientY };
+    // Se captura al mover y no al tocar, para que un toque sobre un punto lo elija.
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
+    const other = [...all].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {
+      const before = Math.hypot(was.x - other.x, was.y - other.y), after = Math.hypot(now.x - other.x, now.y - other.y);
+      if (before > 0) setScale((s) => clamp(s * after / before));
+      pan((now.x - was.x) / 2, (now.y - was.y) / 2);
+    } else pan(now.x - was.x, now.y - was.y);
+    all.set(e.pointerId, now);
   };
+  const handlePointerUp = (e: React.PointerEvent) => { pointers.current.delete(e.pointerId); };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    setIsDragging(false);
-    setDragStart(null);
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+  // React registra la rueda como pasiva; aquí hace falta frenar el desplazamiento de la página.
+  useEffect(() => {
+    const el = mapRef.current;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      cancelAnimationFrame(tween.current);
+      setScale((s) => clamp(s * Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035))));
+    };
+    el?.addEventListener('wheel', onWheel, { passive: false });
+    return () => el?.removeEventListener('wheel', onWheel);
+  }, []);
+  const handleKey = (e: React.KeyboardEvent) => {
+    const move: Record<string, [number, number]> = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
+    if (e.key === '+' || e.key === '=') zoomIn();
+    else if (e.key === '-') fly(scale / STEP);
+    else if (move[e.key]) pan(...move[e.key]);
+    else return;
+    e.preventDefault();
   };
 
   const focusOn = (a: Academy) => {
     setSelected(a);
     mapRef.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
-    setRotation([-a.coordinates[0], -a.coordinates[1], 0]);
+    fly(Math.max(CLOSE_SCALE, live.current.scale), [-a.coordinates[0], -a.coordinates[1], 0]);
   };
-  const showAll = () => { setSelected(null); setRotation(CHILE); };
+  const showAll = () => { setSelected(null); fly(CHILE_SCALE, CHILE); };
+  /** Acerca hacia donde estás mirando; si ahí no hay academias, hacia la más próxima. */
+  const zoomIn = () => {
+    const to = clamp(scale * STEP), [x, y] = rotation;
+    const gap = (a: Academy) => Math.hypot((a.coordinates[0] + x) * Math.cos(y * Math.PI / 180), a.coordinates[1] + y);
+    const closest = filtered.reduce<Academy | null>((best, a) => (!best || gap(a) < gap(best) ? a : best), null);
+    const hidden = closest && gap(closest) * to / 57.3 > 110;
+    fly(to, hidden ? [-closest.coordinates[0], -closest.coordinates[1], 0] : undefined);
+  };
+  const near = scale > 900;
+  /** Un nombre por ciudad, solo de cerca y sin que se pisen. */
+  const labels = useMemo(() => {
+    if (scale < 3000) return [];
+    const placed: Academy[] = [];
+    for (const a of filtered) {
+      const clash = placed.some((b) => b.city === a.city || (Math.abs(a.coordinates[1] - b.coordinates[1]) * scale / 57.3 < 18 && Math.abs(a.coordinates[0] - b.coordinates[0]) * scale / 70 < 96));
+      if (!clash) placed.push(a);
+    }
+    return placed;
+  }, [filtered, scale]);
 
   return (
-    <div className="w-full max-w-7xl mx-auto flex-1 overflow-y-auto pb-32 md:pb-12 p-6 flex flex-col gap-6 bg-page h-full">
-      <div className="flex justify-between items-center mt-4">
-        <h1 className="text-3xl font-bold text-ink tracking-tight">Academias</h1>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-8 items-start h-full">
-        <div className="w-full lg:w-1/2 flex flex-col gap-6">
+    <Page title="Academias">
+      <div className="flex flex-col items-start gap-8 lg:flex-row">
+        <div className="flex w-full flex-col gap-4 lg:sticky lg:top-6 lg:w-1/2">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-soft" aria-hidden="true" />
             <input
@@ -73,20 +136,16 @@ export function AcademiesView() {
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Buscar academia por ciudad, región o nombre"
               placeholder="Ciudad, región o academia..."
-              className="w-full bg-sheet border border-transparent rounded-xl py-4 pl-11 pr-4 text-[13px] text-ink focus:outline-none focus:border-accent/50 transition-colors placeholder:text-soft"
+              className="field pl-11"
             />
           </div>
 
-          {/* Globe Simulation */}
-          <div ref={mapRef} className="relative w-full max-w-[320px] lg:max-w-md aspect-square mx-auto my-2 touch-none" role="img" aria-label={`Mapa de Chile con ${filtered.length} academias`}>
-            {/* Globe */}
-            <div 
-              className="w-full h-full rounded-full border border-accent/20 bg-well relative overflow-hidden flex items-center justify-center  cursor-grab active:cursor-grabbing"
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerLeave={handlePointerUp}
-            >
+          <div className="relative">
+            <div ref={mapRef} tabIndex={0} role="application" aria-label={`Mapa con ${filtered.length} academias. Flechas para moverte, más y menos para acercar o alejar.`}
+              className="stage aspect-square w-full cursor-grab touch-none select-none active:cursor-grabbing sm:aspect-[4/3] lg:aspect-square"
+              style={{ background: 'var(--sky-low)' }}
+              onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}
+              onDoubleClick={() => fly(scale * STEP)} onKeyDown={handleKey}>
               <ComposableMap
                 projection="geoOrthographic"
                 projectionConfig={{
@@ -97,20 +156,21 @@ export function AcademiesView() {
                 height={320}
                 style={{ width: "100%", height: "100%" }}
               >
-                <Sphere stroke="var(--line)" strokeWidth={1} fill="transparent" id="sphere" />
-                <Graticule stroke="var(--line)" strokeWidth={1} />
-                <Geographies geography={geoUrl}>
+                <Sphere stroke="var(--line-ink)" strokeWidth={1.5} fill="var(--sky-low)" id="sphere" />
+                {!near && <Graticule stroke="var(--cloud-2)" strokeWidth={0.6} />}
+                <Geographies geography={near ? nearUrl : geoUrl}>
                   {({ geographies }) =>
-                    geographies.map((geo) => (
+                    geographies.filter((geo) => !near || NEAR_IDS.has(String(geo.id))).map((geo) => (
                       <Geography
                         key={geo.rsmKey}
                         geography={geo}
-                        fill="var(--line)"
-                        stroke="var(--page)"
-                        strokeWidth={0.5}
+                        fill={String(geo.id) === '152' ? 'var(--mat)' : 'var(--sheet)'}
+                        stroke="var(--line-ink)"
+                        strokeWidth={0.8}
+                        tabIndex={-1}
                         style={{
                           default: { outline: "none" },
-                          hover: { fill: "var(--soft)", outline: "none", transition: "all 0.2s" },
+                          hover: { outline: "none" },
                           pressed: { outline: "none" },
                         }}
                       />
@@ -118,33 +178,41 @@ export function AcademiesView() {
                   }
                 </Geographies>
                 
-                {/* Markers */}
                 {filtered.filter((a) => a !== selected).map((a) => (
-                  <Marker key={a.name} coordinates={a.coordinates}>
-                    <circle r={3} fill="var(--accent)" stroke="var(--page)" strokeWidth={1} />
+                  <Marker key={a.name} coordinates={a.coordinates} onClick={() => focusOn(a)} style={{ default: { cursor: 'pointer', outline: 'none' }, hover: { cursor: 'pointer', outline: 'none' }, pressed: { outline: 'none' } }} tabIndex={-1}>
+                    <circle r={near ? 11 : 6} fill="transparent" /><circle r={near ? 5.5 : 3.2} fill="var(--accent)" stroke="#fff" strokeWidth={1.2} />
+                  </Marker>
+                ))}
+                {labels.map((a) => (
+                  <Marker key={`c-${a.city}`} coordinates={a.coordinates} tabIndex={-1} style={{ default: { pointerEvents: 'none' } }}>
+                    <text y={18} textAnchor="middle" fontSize={11} fontWeight={700} fill="#171a3a" stroke="#fff" strokeWidth={3} paintOrder="stroke">{a.city}</text>
                   </Marker>
                 ))}
                 {selected && (
-                  <Marker coordinates={selected.coordinates}>
-                    <circle r={13} fill="var(--accent)" opacity={0.25} />
-                    <circle r={6} fill="var(--accent)" stroke="var(--page)" strokeWidth={2} />
+                  <Marker coordinates={selected.coordinates} style={{ default: { outline: 'none' } }} tabIndex={-1}>
+                    <path d="M0 0C-4 -8 -11 -11 -11 -19A11 11 0 0 1 11 -19C11 -11 4 -8 0 0Z" fill="var(--tape)" stroke="#171a3a" strokeWidth={2} /><circle cy={-19} r={4} fill="#171a3a" />
                   </Marker>
                 )}
               </ComposableMap>
             </div>
+            <div className="absolute right-3 top-3 flex flex-col gap-2">
+              <button type="button" onClick={zoomIn} disabled={scale >= MAX_SCALE * 0.99} aria-label="Acercar" className="btn btn-sun size-12 min-h-0 p-0"><Plus size={22} aria-hidden="true" /></button>
+              <button type="button" onClick={() => fly(scale / STEP)} disabled={scale <= MIN_SCALE * 1.01} aria-label="Alejar" className="btn btn-sun size-12 min-h-0 p-0"><Minus size={22} aria-hidden="true" /></button>
+            </div>
           </div>
 
-          {!selected && <p className="text-center text-soft">Arrastra para mover el mapa</p>}
+          {!selected && <p className="text-center text-soft">Arrastra para moverte y junta o separa dos dedos para acercarte</p>}
           {selected && (
             <div className="text-center" aria-live="polite">
               <p className="font-semibold">{selected.name}</p>
+              <p className="text-soft">{selected.address}, {selected.city}</p>
               <button onClick={showAll} className="btn-text">Ver todo Chile</button>
             </div>
           )}
          </div>
 
         <div className="w-full lg:w-1/2">
-          <h2 className="text-sm font-bold text-soft mb-4" aria-live="polite">
+          <h2 className="mb-4 text-xl" aria-live="polite">
             {filtered.length} {filtered.length === 1 ? 'academia' : 'academias'}
           </h2>
           {filtered.length === 0 ? (
@@ -156,7 +224,7 @@ export function AcademiesView() {
                   <h3 className="mb-3 text-lg font-bold text-ink">{region}</h3>
                   <ul className="flex flex-col gap-3">
                     {filtered.filter((a) => a.region === region).map((a) => (
-                      <li key={a.name} className="rounded-[20px] border border-line bg-sheet p-5">
+                      <li key={a.name} className="rounded-xl bg-sheet p-4">
                         <div className="flex items-start justify-between gap-3">
                           <h4 className="font-bold text-ink">{a.name}</h4>
                           {a.style && <span className="shrink-0 rounded-full border border-line px-3 py-1 text-sm text-soft">{a.style}</span>}
@@ -176,6 +244,6 @@ export function AcademiesView() {
           )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

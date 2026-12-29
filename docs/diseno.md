@@ -2,6 +2,15 @@
 
 ROLO es para alguien que entrena, se distrae con facilidad y quiere recordar. Cada pantalla propone una sola acción principal.
 
+## Mundo visual
+
+ROLO se ve como una serie de animación que pasa en un tatami frente a la cordillera. Tú vas de kimono azul y el rival de blanco, con tinta oscura, color plano y una sola sombra por color. Títulos en Dela Gothic One, lectura en Archivo.
+
+- **Cielo:** la cabecera de cada pantalla muestra la misma cordillera y cambia con la hora: día, tarde o noche.
+- **Personaje:** en Hoy espera sentado si descansas, en guardia si entrenas y con el puño arriba si ya fuiste.
+- **Líneas de velocidad:** salen solo mientras la técnica viaja de una clave a la siguiente.
+- **Dibujo:** todo es SVG generado por código (`Figure.tsx`, `Scenery.tsx`). Los pasos siguen en `src/data/scenes.ts`; cambiar el dibujo no los toca.
+
 ## Navegación
 
 | Lugar | Pregunta que responde | Acción principal |

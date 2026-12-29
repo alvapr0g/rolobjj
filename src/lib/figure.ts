@@ -22,7 +22,11 @@ export const GROUND = 176;
 const FLOOR = GROUND - 6;
 
 type Limb = { root: Point; end: Point; bend: number; len: number };
-export type Rig = { hip: Point; neck: Point; head: Point; nh: Limb; fh: Limb; nf: Limb; ff: Limb };
+export type Rig = {
+  /** Eje del torso hacia la cabeza y eje hacia el pecho: la ropa y la cara se dibujan sobre ellos. */
+  u: Point; front: Point;
+  hip: Point; neck: Point; head: Point; nh: Limb; fh: Limb; nf: Limb; ff: Limb;
+};
 
 function limb(root: Point, target: Point, len: number, prefer: Point): Limb {
   const dx = target[0] - root[0], dy = target[1] - root[1];
@@ -42,7 +46,7 @@ export function rig(p: Pose): Rig {
   const knee: Point = [front[0] + u[0] * 0.6, front[1] + u[1] * 0.6];
   const elbow: Point = [-front[0] - u[0] * 0.5, -front[1] - u[1] * 0.5];
   return {
-    hip: p.hip, neck: at(TORSO), head: at(TORSO + HEAD, 3),
+    u, front, hip: p.hip, neck: at(TORSO), head: at(TORSO + HEAD, 3),
     nh: limb(shoulder, p.nh, ARM, elbow), fh: limb(shoulder, p.fh, ARM, elbow),
     nf: limb(p.hip, p.nf, LEG, knee), ff: limb(p.hip, p.ff, LEG, knee),
   };
@@ -60,23 +64,73 @@ export function between(from: Pose, to: Pose, t: number): Rig {
   const p = rig(from), q = rig(to);
   for (const k of ['nh', 'fh', 'nf', 'ff'] as const) mid[k].bend = mix(p[k].bend, q[k].bend, t);
   if (from.d !== to.d) mid.head = mixPoint(rig({ ...from, hip: mid.hip, a: mix(from.a, to.a, t) }).head, rig({ ...to, hip: mid.hip, a: mix(from.a, to.a, t) }).head, t);
+  if (from.d !== to.d) {
+    // El giro se ve como un giro: el ancho del cuerpo se estrecha y se abre hacia el otro lado.
+    const turn = mix(from.d, to.d, t), s = Math.sign(turn || 1) * Math.max(0.3, Math.abs(turn));
+    mid.front = [-mid.u[1] * s, mid.u[0] * s];
+  }
   return mid;
 }
 
 const n = (v: number) => v.toFixed(1);
-export function limbPath({ root, end, bend, len }: Limb): string {
+/** Raíz, codo o rodilla, y extremo. */
+export function joints({ root, end, bend, len }: Limb): [Point, Point, Point] {
   const dx = end[0] - root[0], dy = end[1] - root[1];
   const dist = Math.hypot(dx, dy) || 1;
   const h = Math.sqrt(Math.max(0, len * len - (dist / 2) ** 2)) * bend;
-  const jx = (root[0] + end[0]) / 2 + (-dy / dist) * h, jy = Math.min(FLOOR, (root[1] + end[1]) / 2 + (dx / dist) * h);
-  return `M${n(root[0])} ${n(root[1])}L${n(jx)} ${n(jy)}L${n(end[0])} ${n(end[1])}`;
+  return [root, [(root[0] + end[0]) / 2 + (-dy / dist) * h, Math.min(FLOOR, (root[1] + end[1]) / 2 + (dx / dist) * h)], end];
 }
-export const torsoPath = (r: Rig) => `M${n(r.hip[0])} ${n(r.hip[1])}L${n(r.neck[0])} ${n(r.neck[1])}`;
-/** Cinturón: un trazo corto que cruza el torso cerca de la cadera. */
-export function beltPath(r: Rig): string {
-  const ux = (r.neck[0] - r.hip[0]) / TORSO, uy = (r.neck[1] - r.hip[1]) / TORSO;
-  const x = r.hip[0] + ux * 9, y = r.hip[1] + uy * 9;
-  return `M${n(x - uy * 9)} ${n(y + ux * 9)}L${n(x + uy * 9)} ${n(y - ux * 9)}`;
+export const limbPath = (l: Limb) => 'M' + joints(l).map((p) => `${n(p[0])} ${n(p[1])}`).join('L');
+
+export const along = (p: Point, q: Point, t: number) => mixPoint(p, q, t);
+const side = (p: Point, q: Point): Point => {
+  const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1;
+  return [-dy / l, dx / l];
+};
+/** Volumen de una manga o pierna: tramos que se afinan, unidos por articulaciones redondas. */
+export function tube(points: Point[], widths: number[]): string {
+  let d = '';
+  for (let i = 0; i < points.length; i++) {
+    const [x, y] = points[i], w = widths[i];
+    if (i < points.length - 1) {
+      const q = points[i + 1], v = widths[i + 1], [a, b] = side(points[i], q);
+      d += `M${n(x + a * w)} ${n(y + b * w)}L${n(q[0] + a * v)} ${n(q[1] + b * v)}L${n(q[0] - a * v)} ${n(q[1] - b * v)}L${n(x - a * w)} ${n(y - b * w)}Z`;
+    }
+    if (i < points.length - 1 || points.length === 1) d += `M${n(x - w)} ${n(y)}a${w} ${w} 0 1 0 ${2 * w} 0a${w} ${w} 0 1 0 ${-2 * w} 0Z`;
+  }
+  return d;
+}
+/** Sombra plana de animación: la mitad de cada tramo que mira al suelo. */
+export function shade(points: Point[], widths: number[]): string {
+  let d = '';
+  for (let i = 0; i < points.length - 1; i++) {
+    const p = points[i], q = points[i + 1];
+    let [a, b] = side(p, q);
+    if (b < 0 || (Math.abs(b) < 0.12 && a > 0)) { a = -a; b = -b; }
+    const w = widths[i], v = widths[i + 1], k = 0.2;
+    d += `M${n(p[0] + a * w)} ${n(p[1] + b * w)}L${n(q[0] + a * v)} ${n(q[1] + b * v)}L${n(q[0] + a * v * k)} ${n(q[1] + b * v * k)}L${n(p[0] + a * w * k)} ${n(p[1] + b * w * k)}Z`;
+  }
+  return d;
+}
+/** Dirección del pie: hacia delante si pisa, siguiendo la canilla si la rodilla está en el suelo. */
+export function footAngle(l: Limb): number {
+  const [, knee, end] = joints(l);
+  const s = side(knee, end), front = l.bend >= 0 ? -1 : 1;
+  const dx = end[0] - knee[0], dy = end[1] - knee[1], len = Math.hypot(dx, dy) || 1;
+  const flat = end[1] > FLOOR - 14 ? Math.min(1, (dx / len) ** 2 * 1.4) : 0.15;
+  let x = s[0] * front * (1 - flat) + (dx / len) * flat, y = s[1] * front * (1 - flat) + (dy / len) * flat;
+  if (end[1] > FLOOR - 6) y = Math.min(y, 0.05);
+  if (Math.hypot(x, y) < 0.05) { x = dx / len; y = 0; }
+  return (Math.atan2(y, x) * 180) / Math.PI;
+}
+/** Matriz SVG para dibujar en coordenadas del cuerpo: x hacia el pecho, y hacia la cabeza. */
+export const bodyMatrix = (r: Rig, at: Point) => `matrix(${[r.front[0], r.front[1], r.u[0], r.u[1], at[0], at[1]].map((v) => v.toFixed(3)).join(' ')})`;
+/** Cuánto gira la cabeza para mirar al otro, en grados y dentro de lo que permite un cuello. */
+export function gaze(r: Rig, target: Point): number {
+  const dx = target[0] - r.head[0], dy = target[1] - r.head[1];
+  const f = dx * r.front[0] + dy * r.front[1], up = dx * r.u[0] + dy * r.u[1];
+  const l = Math.hypot(f, up) || 1;
+  return Math.max(-32, Math.min(32, (Math.atan2(up, Math.abs(f)) * 180) / Math.PI * Math.max(0, f / l + 0.4)));
 }
 
 /** Orden de dibujo de las piezas, de atrás hacia delante. */

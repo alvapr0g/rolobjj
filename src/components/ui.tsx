@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Minus, Plus, X } from 'lucide-react';
 import { reducedMotion } from '../lib/motion';
+import { Horizon, hourNow, Stars } from './Scenery';
 
 /** Diálogo nativo: pantalla completa en el teléfono, ventana centrada en el computador. */
 export function Panel({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
@@ -106,12 +107,29 @@ export function TipText({ children }: { children: string }) {
       : part);
 }
 
+/** Cabecera con cielo: es la misma cordillera en toda la app, y cambia con la hora. */
+export function Banner({ children, art }: { children: ReactNode; art?: ReactNode }) {
+  const hour = hourNow();
+  return (
+    <div className="sky" data-hour={hour}>
+      {hour === 'noche' && <Stars />}
+      <Horizon className="h-24 md:h-28" />
+      <div className="mx-auto flex max-w-5xl items-end justify-between px-5 md:px-10">
+        <div className="min-w-0 flex-1 relative z-10 pb-20 pt-6 md:pb-36 md:pt-10">{children}</div>
+        {art}
+      </div>
+    </div>
+  );
+}
+
 export function Page({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 pb-10 pt-6 md:px-10 md:pt-10">
-      <h1 className="text-3xl md:text-4xl">{title}</h1>
-      {intro && <p className="mt-2 max-w-prose text-soft">{intro}</p>}
-      <div className="mt-6">{children}</div>
-    </div>
+    <>
+      <Banner><h1 className="text-3xl md:text-5xl">{title}</h1></Banner>
+      <div className="mx-auto w-full max-w-5xl px-5 pb-10 pt-5 md:px-10 md:pt-7">
+        {intro && <p className="max-w-prose text-soft">{intro}</p>}
+        <div className="mt-5">{children}</div>
+      </div>
+    </>
   );
 }

@@ -12,6 +12,7 @@ import { LogView } from './components/LogView';
 import { MapaView } from './components/MapaView';
 import { PerfilView } from './components/PerfilView';
 import { RepasoView } from './components/RepasoView';
+import { hourNow } from './components/Scenery';
 import { transition } from './lib/motion';
 import { nextBelt } from './lib/progress';
 import { TrainingSession, ViewState } from './types';
@@ -96,7 +97,7 @@ function AppContent() {
   };
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-dvh" data-sky={hourNow()}>
       <aside className="app-side sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line p-5 md:flex">
         <div className="px-3 pb-8 pt-3"><Logo /></div>
         <nav aria-label="Principal" className="flex flex-col gap-1">
@@ -114,11 +115,11 @@ function AppContent() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
-        <header className="flex items-center justify-between px-5 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
+        <header className="app-top flex items-center justify-between px-5 text-white pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
           <Logo />
-          <a href="#perfil" aria-label="Perfil" className="grid size-11 place-items-center"><Avatar name={profile.name} src={profile.avatar} className="size-9 text-sm" /></a>
+          <a href="#perfil" aria-label="Perfil" className="grid size-11 place-items-center"><Avatar name={profile.name} src={profile.avatar} className="size-9 text-sm ring-2 ring-white" /></a>
         </header>
-        {isDemo && <p className="mx-5 mt-2 rounded-lg bg-well px-3 py-2 text-[0.9375rem] md:mx-10 md:mt-5">Demo con datos inventados. Toca lo que quieras, nada sale de este dispositivo.</p>}
+        {isDemo && <p className="bg-tape px-5 py-1.5 text-[0.9375rem] font-medium text-[#171a3a] md:px-10">Demo con datos inventados: toca lo que quieras.</p>}
         {dataError && (
           <div role="alert" className="mx-5 mt-3 flex items-center justify-between gap-3 rounded-lg border border-danger px-3 py-1 text-danger">
             {dataError}<button onClick={() => setDataError(null)} className="min-h-11 font-semibold underline">Cerrar</button>
