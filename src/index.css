@@ -16,8 +16,15 @@
   --on-accent: #ffffff;
   --tape: #ffd23f;
   --danger: #a5281b;
-  --cotton: #ffffff;
-  --cotton-shade: #dfe3e6;
+  --rival: #8894a3;
+  --rival-far: #6b7787;
+
+  /* Movimiento: salir rápido, llegar suave. Tres duraciones y dos curvas para toda la app. */
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --fast: 140ms;
+  --base: 260ms;
+  --slow: 620ms;
 }
 [data-next='Morado'] { --accent: #65358f; --accent-strong: #4e2771; }
 [data-next='Marrón'] { --accent: #77451f; --accent-strong: #5c3416; }
@@ -35,6 +42,8 @@
     --accent-strong: #b0cdfa;
     --on-accent: #0f1b2d;
     --danger: #ffaa9e;
+    --rival: #97a5b6;
+    --rival-far: #74839a;
   }
   [data-next='Morado'] { --accent: #c9a3ec; --accent-strong: #dcc1f5; }
   [data-next='Marrón'] { --accent: #e0b088; --accent-strong: #edc9aa; }
@@ -68,7 +77,8 @@
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold transition-colors disabled:opacity-55;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2.5 font-semibold disabled:opacity-55;
+    transition: background-color var(--fast), transform var(--fast) var(--out);
   }
   .btn-main { @apply bg-accent text-on-accent enabled:hover:bg-accent-strong; }
   .btn-quiet { @apply bg-well text-ink enabled:hover:bg-line; }
@@ -79,9 +89,47 @@
   .sheet .field { @apply bg-page; }
   .sheet { @apply rounded-xl bg-sheet p-5; }
   .chip {
-    @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line px-3.5 text-[0.9375rem] font-medium transition-colors hover:border-accent;
+    @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line px-3.5 text-[0.9375rem] font-medium hover:border-accent;
+    transition: background-color var(--fast), border-color var(--fast), color var(--fast), transform var(--fast) var(--out);
   }
   .chip[aria-checked='true'], .chip[aria-pressed='true'] { @apply border-accent bg-accent text-on-accent; }
+
+  .btn:enabled:active, a.btn:active, .chip:active, .press:active { transform: scale(0.97); }
+
+  /* Maniquíes */
+  .stage { @apply relative overflow-hidden rounded-xl bg-sheet; }
+  .stage > .figure { @apply mx-auto block w-full max-w-xl; }
+  .figure { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .fig-floor { stroke: var(--line); stroke-width: 2; }
+  .fig-edge { stroke: var(--sheet); }
+  .fig-a { stroke: var(--accent); }
+  .fig-b { stroke: var(--rival); }
+  .fig-a.fig-far { stroke: color-mix(in oklab, var(--accent) 72%, var(--ink)); }
+  .fig-b.fig-far { stroke: var(--rival-far); }
+  .fig-head-a, .fig-head-b { stroke: var(--sheet); stroke-width: 2; }
+  .fig-head-a { fill: var(--accent); }
+  .fig-head-b { fill: var(--rival); }
+  .fig-belt-a, .fig-belt-b { stroke-width: 4; stroke-linecap: butt; }
+  .fig-belt-a { stroke: var(--sheet); }
+  .fig-belt-b { stroke: #15181d; }
+  .fig-in { animation: appear var(--base) var(--out); }
+  .caption { @apply flex min-h-16 flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-2 text-center font-semibold leading-snug; text-wrap: balance; }
+
+  .key-step { @apply flex min-h-12 w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-soft hover:text-ink aria-[current]:bg-well aria-[current]:font-medium aria-[current]:text-ink; transition: background-color var(--base), color var(--base); }
+  .key-number { @apply grid size-7 shrink-0 place-items-center rounded-full border border-line text-[0.9375rem] font-semibold; transition: background-color var(--base), color var(--base); }
+  .key-step[aria-current] .key-number { @apply border-accent bg-accent text-on-accent; }
+  .scrub { height: 2.75rem; accent-color: var(--accent); cursor: grab; }
+  .scrub:active { cursor: grabbing; }
+
+  .row { @apply flex min-h-16 w-full items-center gap-3 py-2.5 text-left hover:text-accent; transition: color var(--fast); }
+  .nudge { transition: transform var(--base) var(--out); }
+  .row:hover .nudge, .btn:hover .nudge { transform: translateX(4px); }
+
+  .strip { @apply -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-3 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0; }
+  .strip > li { @apply w-36 shrink-0 snap-start md:w-auto; }
+  .spot { @apply flex h-full w-full flex-col rounded-lg border-2 border-transparent bg-sheet p-2 text-left text-[0.9375rem] font-semibold leading-tight aria-pressed:border-accent; transition: border-color var(--base), transform var(--fast) var(--out); }
+  .spot:active { transform: scale(0.97); }
+  .spot > span { @apply mt-1 px-1 pb-1; }
 
   /* Cinturón: tela, costuras y punta negra con los grados. */
   .belt { position: relative; display: flex; height: 5.25rem; filter: drop-shadow(0 3px 2px rgb(10 20 35 / 0.22)); }
@@ -94,7 +142,11 @@
   .belt-stitches { display: grid; flex: 1; grid-auto-flow: column; align-items: center; justify-items: center; padding: 0.5rem 0.5rem; }
   .belt-stitches i { width: 70%; height: 2px; border-radius: 2px; background: var(--hole); }
   .belt-stitches i.done { height: 3.5px; background: var(--thread); }
-  .belt-stitches i.last { transform-origin: left; animation: stitch 0.7s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  /* Al abrir la app el cinturón se cose de izquierda a derecha; después, solo la puntada nueva. */
+  .belt-stitches i.done { transform-origin: left; }
+  .belt.sew i.done { animation: stitch 380ms var(--out) backwards; animation-delay: calc(var(--n) * 7ms); }
+  .belt:not(.sew) i.last { animation: stitch var(--slow) 200ms var(--out) backwards; }
+  .belt.sew .tape { animation: wrap 420ms var(--out) backwards; animation-delay: calc(700ms + var(--n) * 110ms); }
   .belt-bar { display: flex; width: 6.25rem; align-items: stretch; justify-content: center; gap: 0.5rem; background: var(--bar); }
   .belt-bar span { width: 0.7rem; }
   .belt-bar span.tape { background: linear-gradient(to bottom, #fff, #eceff1); }
@@ -102,15 +154,56 @@
 }
 
 @keyframes stitch { from { transform: scaleX(0); } }
+@keyframes wrap { from { transform: scaleY(0); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes rise { from { transform: scaleY(0); } }
+@keyframes arrive { from { transform: translateY(1.25rem); opacity: 0; } }
+@keyframes line-up { from { transform: translateY(105%); } }
+.fill { transform-origin: left; animation: fill var(--slow) var(--out) backwards; transition: width var(--base) var(--out); }
+.rise { transform-origin: bottom; animation: rise var(--slow) var(--out) backwards; }
+.arrive { animation: arrive var(--base) var(--out); }
+
+/* Cambio de pantalla: el contenido avanza en el sentido del menú; cinturón y barras quedan fijos. */
+main { view-transition-name: page; }
+.belt { view-transition-name: belt; }
+.app-bar { view-transition-name: app-bar; }
+.app-side { view-transition-name: app-side; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-old(page) { animation: page-out var(--fast) ease-in both; }
+::view-transition-new(page) { animation: page-in var(--base) 60ms var(--out) both; }
+::view-transition-group(belt) { animation-duration: 420ms; animation-timing-function: var(--in-out); }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--shift, 0)); } }
+[data-dir='1'] { --shift: 1.5rem; }
+[data-dir='-1'] { --shift: -1.5rem; }
+
+/* Portada */
+.hero-line { display: block; overflow: hidden; padding-block: 0.08em; margin-block: -0.08em; }
+.hero-line > span { display: block; animation: line-up 800ms var(--out) backwards; animation-delay: calc(var(--n) * 90ms); }
+@supports (animation-timeline: view()) {
+  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 10% entry 65%; }
+  .belt-drift { animation: drift linear both; animation-timeline: scroll(); animation-range: 0 90vh; }
+}
+@keyframes reveal { from { opacity: 0.15; transform: translateY(2rem); } }
+@keyframes drift { to { transform: translateX(-4rem); } }
 
 dialog.panel {
   @apply m-0 h-dvh max-h-none w-screen max-w-none bg-page p-0;
 }
-dialog.panel::backdrop { background: rgb(12 20 32 / 0.6); }
+dialog.panel::backdrop { background: rgb(12 20 32 / 0.6); animation: appear var(--base) ease-out; }
+dialog.panel[open] { animation: sheet-in 420ms var(--out); }
+dialog.panel.closing { animation: sheet-out 180ms ease-in forwards; }
+dialog.panel.closing::backdrop { opacity: 0; transition: opacity 180ms; }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
 @media (min-width: 48rem) {
   dialog.panel { @apply m-auto h-fit max-h-[88dvh] w-full max-w-2xl rounded-2xl; }
+  @keyframes sheet-in { from { transform: translateY(1.5rem); opacity: 0; } }
+  @keyframes sheet-out { to { transform: translateY(1rem); opacity: 0; } }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

@@ -1,4 +1,4 @@
-export type ViewState = 'hoy' | 'repaso' | 'cuaderno' | 'comida' | 'camino' | 'perfil' | 'profesor' | 'academias';
+export type ViewState = 'hoy' | 'repaso' | 'cuaderno' | 'mapa' | 'comida' | 'camino' | 'perfil' | 'profesor' | 'academias';
 
 export type Belt = 'Blanco' | 'Azul' | 'Morado' | 'Marrón' | 'Negro';
 

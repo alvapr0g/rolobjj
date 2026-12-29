@@ -68,9 +68,9 @@ export function CaminoView({ onNavigate, onEdit }: { onNavigate: (v: ViewState) 
           <p className="mt-1 text-soft">{thisYear} {thisYear === 1 ? 'clase registrada' : 'clases registradas'} en {year}.{goal > 0 && ` Cumpliste tu meta en ${onGoal} de las últimas ${WEEKS} semanas.`}</p>
           <div className="relative mt-4 flex h-32 items-end gap-1" role="img" aria-label={`Clases por semana, de la más antigua a la actual: ${weeks.map((w) => w.count).join(', ')}`}>
             {goal > 0 && <span className="absolute inset-x-0 border-t-2 border-dashed border-soft" style={{ bottom: `${(goal / top) * 100}%` }} />}
-            {weeks.map((w) => (
+            {weeks.map((w, i) => (
               <span key={w.start} title={`Semana del ${parseISODate(w.start).toLocaleDateString('es', { day: 'numeric', month: 'short' })}: ${w.count}`}
-                className={`flex-1 rounded-t ${w.count ? 'bg-accent' : 'bg-line'}`} style={{ height: w.count ? `${(w.count / top) * 100}%` : '4px' }} />
+                className={`rise flex-1 rounded-t ${w.count ? 'bg-accent' : 'bg-line'}`} style={{ animationDelay: `${i * 22}ms`, height: w.count ? `${(w.count / top) * 100}%` : '4px' }} />
             ))}
           </div>
           <div className="mt-1.5 flex justify-between text-[0.9375rem] text-soft">
@@ -133,7 +133,7 @@ function Bar({ label, value, total }: { label: string; value: number; total: num
     <div className="mt-4">
       <div className="flex justify-between gap-3"><span className="font-semibold">{label}</span><span>{value} de {total}</span></div>
       <div className="mt-1.5 h-3 overflow-hidden rounded bg-line" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(value, total)}>
-        <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+        <div className="fill h-full bg-accent" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

@@ -77,14 +77,20 @@ function sub(run: () => void) {
 }
 const put = (notes: TechNote[]) => [...data.notes.filter((n) => !notes.some((x) => x.id === n.id)), ...notes];
 const byDate = (s: TrainingSession[]) => [...s].sort((a, b) => b.date.localeCompare(a.date));
+let onUser: (u: AuthUser | null) => void = () => undefined;
+const remember = () => { try { return localStorage.getItem('rolo-demo-dentro'); } catch { return null; } };
+function enter(inside: boolean) {
+  try { localStorage.setItem('rolo-demo-dentro', inside ? '1' : '0'); } catch { /* ver load() */ }
+  onUser(inside ? USER : null);
+}
 const noop = async () => undefined;
 
 export const store: Store = {
   isDemo: true,
-  onAuth: (cb) => { cb(USER); return () => undefined; },
-  signInEmail: noop, signUpEmail: noop, signInGoogle: noop, resetPassword: noop,
-  /** En la demo, salir = volver a los datos de ejemplo. */
-  logout: async () => change(seed()),
+  onAuth: (cb) => { onUser = cb; cb(remember() === '1' ? USER : null); return () => undefined; },
+  signInEmail: async () => enter(true), signUpEmail: async () => enter(true), signInGoogle: async () => enter(true), resetPassword: noop,
+  /** En la demo, salir = volver a la portada con los datos de ejemplo. */
+  logout: async () => { change(seed()); enter(false); },
   getIdToken: async () => null,
   watchProfile: (_u, cb) => sub(() => cb(data.profile)),
   watchSessions: (_u, cb) => sub(() => cb(data.sessions)),

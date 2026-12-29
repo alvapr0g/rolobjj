@@ -5,7 +5,11 @@ import { parseISODate, relativeDay } from '../lib/dates';
 import { visibleTechniques } from '../lib/progress';
 import { LEVEL_LABEL, MAX_TIPS, newNote, normalize, techniqueId } from '../lib/review';
 import { Position, TechLevel, TechNote } from '../types';
-import { Choices, ErrorNote, Page, Panel, useSave } from './ui';
+import { thumbnail } from '../data/links';
+import { Figure } from './Figure';
+import { NotebookTabs } from './MapaView';
+import { TechniquePlayer } from './TechniquePlayer';
+import { Choices, ErrorNote, Page, Panel, TipText, useSave } from './ui';
 
 const POSITIONS: { value: Position; label: string }[] = [
   { value: 'De pie', label: 'De pie' }, { value: 'Pases', label: 'Pases' }, { value: 'Guardia', label: 'Guardia' },
@@ -38,7 +42,8 @@ export function CuadernoView() {
 
   return (
     <Page title="Cuaderno" intro="Tus técnicas con los detalles que tú anotaste. La búsqueda también mira dentro de tus tips.">
-      <div className="flex flex-col gap-3">
+      <NotebookTabs active="cuaderno" />
+      <div className="mt-5 flex flex-col gap-3">
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar en el cuaderno" placeholder="Triángulo, codos, media guardia…" className="field md:max-w-md" />
         <Choices<Filter> label="Filtrar" hideLabel value={filter} onChange={setFilter}
           options={[{ value: 'todas', label: 'Todas' }, { value: 'mias', label: 'Las que he visto' }, ...POSITIONS]} />
@@ -57,15 +62,16 @@ export function CuadernoView() {
               <ul className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
                 {group.map((r) => (
                   <li key={r.id} className="border-b border-line">
-                    <button onClick={() => setOpenId(r.id)} className="flex min-h-16 w-full items-center gap-3 py-2.5 text-left hover:text-accent">
-                      <LevelMark level={r.note?.level} />
+                    <button onClick={() => setOpenId(r.id)} className="row">
+                      {thumbnail(r.id) && <Figure frames={[thumbnail(r.id)!]} small className="w-20 shrink-0 rounded bg-sheet" />}
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold leading-snug">{r.name}</span>
                         <span className="block truncate text-[0.9375rem] text-soft">
                           {r.note?.tips[0]?.text ?? (r.note ? `${LEVEL_LABEL[r.note.level]}, ${relativeDay(r.note.lastSeen, parseISODate(today))}` : 'Todavía no la registras')}
                         </span>
                       </span>
-                      <ChevronRight size={18} className="shrink-0 text-soft" aria-hidden="true" />
+                      <LevelMark level={r.note?.level} />
+                      <ChevronRight size={18} className="nudge shrink-0 text-soft" aria-hidden="true" />
                     </button>
                   </li>
                 ))}
@@ -77,7 +83,7 @@ export function CuadernoView() {
       <button onClick={() => setAdding(true)} className="btn btn-quiet mt-8">Añadir una técnica mía</button>
 
       {open && (
-        <TechniquePanel key={open.id} id={open.id} name={open.name} note={open.note} validated={validatedIds.has(open.id)} onClose={() => setOpenId(null)} />
+        <TechniquePanel key={open.id} id={open.id} name={open.name} note={open.note} validated={validatedIds.has(open.id)} onClose={() => setOpenId(null)} onOpen={setOpenId} />
       )}
       {adding && <NewTechnique initial={query} onClose={(id) => { setAdding(false); if (id) setOpenId(id); }} />}
     </Page>
@@ -93,7 +99,7 @@ function LevelMark({ level }: { level?: TechLevel }) {
   );
 }
 
-function TechniquePanel({ id, name, note, validated, onClose }: { id: string; name: string; note?: TechNote; validated: boolean; onClose: () => void }) {
+function TechniquePanel({ id, name, note, validated, onClose, onOpen }: { id: string; name: string; note?: TechNote; validated: boolean; onClose: () => void; onOpen: (id: string) => void }) {
   const { techniques, sessions, today, saveNote, deleteNote } = useAppContext();
   const [tip, setTip] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -114,29 +120,24 @@ function TechniquePanel({ id, name, note, validated, onClose }: { id: string; na
         {tech && <p className="max-w-prose text-soft">{tech.description}</p>}
         {validated && <p className="font-semibold text-accent">Validada por tu profesor</p>}
 
+        {tech && <TechniquePlayer id={id} onOpen={onOpen} />}
+
         <section aria-labelledby="t-tips">
           <h3 id="t-tips" className="mb-2 text-lg">Mis tips</h3>
           <form onSubmit={addTip} className="flex gap-2">
-            <input value={tip} maxLength={300} onChange={(e) => setTip(e.target.value)} aria-label="Nuevo tip" placeholder="Un detalle, en corto" className="field" />
+            <input value={tip} maxLength={300} onChange={(e) => setTip(e.target.value)} aria-label="Nuevo tip" placeholder="Un detalle o un enlace de video" className="field" />
             <button disabled={saving || !tip.trim()} className="btn btn-main">Añadir</button>
           </form>
           <ul className="mt-3 flex flex-col gap-2">
             {current.tips.map((t, i) => (
               <li key={`${t.date}-${i}`} className="flex items-start justify-between gap-2 rounded-lg bg-tape py-2 pl-4 pr-1 text-[#17202e]">
-                <span className="py-1.5"><span className="font-medium">{t.text}</span> <span className="block text-sm">{relativeDay(t.date, parseISODate(today))}</span></span>
+                <span className="py-1.5"><span className="font-medium"><TipText>{t.text}</TipText></span> <span className="block text-sm">{relativeDay(t.date, parseISODate(today))}</span></span>
                 <button aria-label={`Borrar tip: ${t.text}`} disabled={saving} className="grid size-11 shrink-0 place-items-center"
                   onClick={() => run(() => saveNote({ ...current, tips: current.tips.filter((_, j) => j !== i) }))}><Trash2 size={17} aria-hidden="true" /></button>
               </li>
             ))}
           </ul>
         </section>
-
-        {tech?.keys && (
-          <section aria-labelledby="t-claves">
-            <h3 id="t-claves" className="mb-2 text-lg">Las tres claves</h3>
-            <ol className="list-decimal space-y-1.5 pl-5">{tech.keys.map((k) => <li key={k}>{k}</li>)}</ol>
-          </section>
-        )}
 
         <Choices label="Cómo voy con ella" value={note ? note.level : (-1 as number)}
           options={([0, 1, 2] as TechLevel[]).map((l) => ({ value: l as number, label: LEVEL_LABEL[l] }))}

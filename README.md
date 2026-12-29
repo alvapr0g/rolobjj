@@ -10,6 +10,7 @@ repasa las técnicas justo antes de que se borren y mira el avance hacia el pró
 - **Registrar clase:** solo hace falta guardar. Si se cierra a la mitad, queda un borrador en el dispositivo.
 - **Repaso espaciado:** cada técnica vuelve a 1, 3, 7, 16, 35 y 90 días, en tandas de tres (`src/lib/review.ts`).
 - **Cuaderno:** biblioteca, técnicas propias y tips; la búsqueda también mira los tips.
+- **Mapa y técnicas animadas:** 20 fundamentos dibujados con maniquíes (`src/data/scenes.ts`), y de cada técnica, de dónde sale y a dónde llega (`src/data/links.ts`).
 - **Comida:** proteína, verdura y agua, sin contar calorías. Meta de proteína de 1,6 g/kg.
 - **Camino:** el cinturón suma una puntada por clase. Una técnica cuenta como dominada si el alumno la marca "Me sale en rolling" o si un profesor la valida.
 - **Sin señal:** la app abre y guarda en el dispositivo, y sincroniza al volver la conexión.
@@ -55,6 +56,8 @@ Otros comandos: `npm test` (lógica), `npm run test:rules` (reglas de seguridad)
 ### 3. Despliegue
 - **Netlify** (`netlify.toml` incluido): compila con `npm run build:netlify` (web + función precompilada en `netlify/functions/api.cjs`) y sirve `/api/*` con esa función.
 - **Cloud Run / Render / Railway:** `npm run build && npm start` (Express sirve `dist/` y `/api`).
+
+El recorrido de pantallas y el sistema de movimiento están en [docs/diseno.md](docs/diseno.md).
 
 ## Datos en Firestore
 ```
