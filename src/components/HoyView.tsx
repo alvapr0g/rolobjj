@@ -7,6 +7,9 @@ import { BATCH, dueNotes } from '../lib/review';
 import { ViewState } from '../types';
 import { BeltStrip } from './BeltStrip';
 import { HabitCounters } from './ComidaView';
+import { Solo } from './Figure';
+import { Banner } from './ui';
+import { MOODS } from '../data/scenes';
 
 const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 
@@ -36,14 +39,14 @@ export function HoyView({ onNavigate, onLog }: { onNavigate: (v: ViewState) => v
 
   return (
     <div className="pb-10">
-      <div className="mx-auto max-w-5xl px-5 pt-5 md:px-10 md:pt-10">
-        <h1 className="text-[2rem] md:text-5xl">{title}</h1>
-        <p className="mt-2 text-soft">
+      <Banner art={<Solo pose={doneToday ? MOODS.arriba : trainsToday ? MOODS.listo : MOODS.sentado} viewBox={doneToday ? '60 0 110 178' : '62 14 110 164'} className="-ml-10 h-52 shrink-0 self-end md:h-72" />}>
+        <h1 className="text-[1.9rem] md:text-5xl">{title}</h1>
+        <p className="mt-2 font-medium">
           {goal > 0 ? `Llevas ${s.trained} de ${goal} ${goal === 1 ? 'día' : 'días'} esta semana.` : `Llevas ${s.trained} ${s.trained === 1 ? 'día' : 'días'} esta semana.`}
         </p>
-      </div>
+      </Banner>
 
-      <div className="mt-6"><BeltStrip belt={profile.belt} degree={profile.degree} progress={progress} /></div>
+      <div className="relative -mt-3"><BeltStrip belt={profile.belt} degree={profile.degree} progress={progress} /></div>
 
       <div className="mx-auto max-w-5xl px-5 md:px-10">
         <p className="mt-3 text-[0.9375rem] text-soft">

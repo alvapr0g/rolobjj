@@ -5,7 +5,10 @@ import { aiAvailable, callApi } from '../lib/api';
 import { parseISODate } from '../lib/dates';
 import { computeProgress, techniquesForBelt, weeklyCounts } from '../lib/progress';
 import { TrainingSession, ViewState } from '../types';
+import { MOODS } from '../data/scenes';
 import { BeltStrip } from './BeltStrip';
+import { Solo } from './Figure';
+import { Banner } from './ui';
 
 const WEEKS = 16;
 const duration = (months: number) => {
@@ -46,11 +49,11 @@ export function CaminoView({ onNavigate, onEdit }: { onNavigate: (v: ViewState) 
 
   return (
     <div className="pb-10">
-      <div className="mx-auto max-w-5xl px-5 pt-6 md:px-10 md:pt-10">
-        <h1 className="text-3xl md:text-4xl">{progress.next ? `Camino al ${progress.next.toLowerCase()}` : 'Cinturón negro'}</h1>
-        <p className="mt-2 text-soft">Llevas {duration(progress.monthsInBelt)} en el {profile.belt.toLowerCase()}, con {profile.degree} {profile.degree === 1 ? 'grado' : 'grados'}.</p>
-      </div>
-      <div className="mt-6"><BeltStrip belt={profile.belt} degree={profile.degree} progress={progress} /></div>
+      <Banner art={<Solo pose={MOODS.arriba} viewBox="60 0 110 178" className="-ml-10 h-48 shrink-0 self-end md:h-72" />}>
+        <h1 className="text-3xl md:text-5xl">{progress.next ? `Camino al ${progress.next.toLowerCase()}` : 'Cinturón negro'}</h1>
+        <p className="mt-2 font-medium">Llevas {duration(progress.monthsInBelt)} en el {profile.belt.toLowerCase()}, con {profile.degree} {profile.degree === 1 ? 'grado' : 'grados'}.</p>
+      </Banner>
+      <div className="relative -mt-3"><BeltStrip belt={profile.belt} degree={profile.degree} progress={progress} /></div>
 
       <div className="mx-auto grid max-w-5xl gap-9 px-5 pt-7 md:grid-cols-2 md:gap-x-10 md:px-10">
         {progress.next && (

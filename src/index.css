@@ -1,23 +1,34 @@
 @import "tailwindcss";
 @import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource/dela-gothic-one/latin.css";
+@import "@fontsource/dela-gothic-one/latin-ext.css";
 
-/* El fondo es la lona del tatami; las superficies, el algodón del kimono;
+/* Mundo de animación: cielo alto, cordillera y tinta azul noche. Papel claro para leer;
    el acento es siempre el color del próximo cinturón (ver data-next). */
 :root {
   color-scheme: light dark;
-  --page: #dfe6ec;
-  --sheet: #f4f7f9;
-  --well: #e6ecf1;
-  --line: #c3ced8;
-  --ink: #17202e;
-  --soft: #4d5b6c;
-  --accent: #1c4f9f;
-  --accent-strong: #143d7e;
+  --page: #eef3fc;
+  --sheet: #ffffff;
+  --well: #dde7f9;
+  --line: #b9c8e4;
+  --ink: #171a3a;
+  --soft: #4a5379;
+  --accent: #1c50c8;
+  --accent-strong: #143b9a;
   --on-accent: #ffffff;
   --tape: #ffd23f;
   --danger: #a5281b;
-  --rival: #8894a3;
-  --rival-far: #6b7787;
+
+  /* Personajes y fondos: tinta, luz plana y una sola sombra por color. */
+  --line-ink: #171a3a;
+  --gi-a: #2f6bea; --gi-a-shade: #1d47b0; --gi-a-lapel: #4d84f5;
+  --gi-b: #fbfcff; --gi-b-shade: #c0cbea; --gi-b-lapel: #e8eefb;
+  --belt-a: #ffffff; --belt-b: #7a3fb5;
+  --skin-a: #f3bd93; --skin-a-shade: #d48d68; --skin-b: #d99a6c; --skin-b-shade: #b0704a;
+  --hair-a: #232142; --hair-a-shine: #5560a8; --hair-b: #b4452c; --hair-b-shine: #ee8a55;
+  --sky: #1f62dc; --sky-low: #8fc4ff; --cloud: #ffffff; --cloud-2: #d9e8ff;
+  --far: #6f8fd0; --snow: #f7faff; --near: #40609f;
+  --wood: #8a5a43; --wall: #f0dcc0; --mat: #f6b95c; --seam: #d8923a;
 
   /* Movimiento: salir rápido, llegar suave. Tres duraciones y dos curvas para toda la app. */
   --out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -26,24 +37,26 @@
   --base: 260ms;
   --slow: 620ms;
 }
-[data-next='Morado'] { --accent: #65358f; --accent-strong: #4e2771; }
-[data-next='Marrón'] { --accent: #77451f; --accent-strong: #5c3416; }
-[data-next='Negro'] { --accent: #20242b; --accent-strong: #000000; }
+[data-next='Morado'] { --accent: #65358f; --accent-strong: #4e2771; --belt-a: #6aa0ff; }
+[data-next='Marrón'] { --accent: #77451f; --accent-strong: #5c3416; --belt-a: #a05fe0; }
+[data-next='Negro'] { --accent: #20242b; --accent-strong: #000000; --belt-a: #a8683a; }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #18212e;
-    --sheet: #222d3c;
-    --well: #2c394a;
-    --line: #3d4c60;
-    --ink: #eef2f6;
-    --soft: #aab7c6;
-    --accent: #8db6f5;
-    --accent-strong: #b0cdfa;
-    --on-accent: #0f1b2d;
+    --page: #10132b;
+    --sheet: #1b2044;
+    --well: #272e5c;
+    --line: #3e4780;
+    --ink: #f1f3ff;
+    --soft: #b3bce4;
+    --accent: #8db6ff;
+    --accent-strong: #b4d0ff;
+    --on-accent: #10132b;
     --danger: #ffaa9e;
-    --rival: #97a5b6;
-    --rival-far: #74839a;
+    --sky: #171b4a; --sky-low: #3a3f8f; --cloud: #5560a8; --cloud-2: #3f488c;
+    --far: #333b7c; --snow: #b9c6f5; --near: #20265a;
+    --wood: #3c2a45; --wall: #5a4668; --mat: #a86f62; --seam: #7f4c4c;
+    --line-ink: #0a0c20;
   }
   [data-next='Morado'] { --accent: #c9a3ec; --accent-strong: #dcc1f5; }
   [data-next='Marrón'] { --accent: #e0b088; --accent-strong: #edc9aa; }
@@ -68,6 +81,7 @@
 @layer base {
   body { @apply bg-page text-ink antialiased; font-size: 1.0625rem; line-height: 1.5; }
   h1, h2, h3, .wide { font-stretch: 118%; font-weight: 720; line-height: 1.15; text-wrap: balance; }
+  h1, h2, .shout { font-family: 'Dela Gothic One', 'Archivo Variable', sans-serif; font-weight: 400; }
   button, summary, select { cursor: pointer; }
   button:disabled { cursor: default; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -96,22 +110,50 @@
 
   .btn:enabled:active, a.btn:active, .chip:active, .press:active { transform: scale(0.97); }
 
-  /* Maniquíes */
-  .stage { @apply relative overflow-hidden rounded-xl bg-sheet; }
-  .stage > .figure { @apply mx-auto block w-full max-w-xl; }
+  /* Lámina de animación */
+  .stage { @apply relative overflow-hidden rounded-xl bg-sheet; border: 2.5px solid var(--line-ink); }
+  .stage > .figure { @apply mx-auto block w-full max-w-xl; overflow: visible; }
   .figure { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .fig-floor { stroke: var(--line); stroke-width: 2; }
-  .fig-edge { stroke: var(--sheet); }
-  .fig-a { stroke: var(--accent); }
-  .fig-b { stroke: var(--rival); }
-  .fig-a.fig-far { stroke: color-mix(in oklab, var(--accent) 72%, var(--ink)); }
-  .fig-b.fig-far { stroke: var(--rival-far); }
-  .fig-head-a, .fig-head-b { stroke: var(--sheet); stroke-width: 2; }
-  .fig-head-a { fill: var(--accent); }
-  .fig-head-b { fill: var(--rival); }
-  .fig-belt-a, .fig-belt-b { stroke-width: 4; stroke-linecap: butt; }
-  .fig-belt-a { stroke: var(--sheet); }
-  .fig-belt-b { stroke: #15181d; }
+  .an-ink { stroke: var(--line-ink); stroke-width: 2.6; paint-order: stroke; }
+  .an-line { stroke: var(--line-ink); stroke-width: 0.9; }
+  .an-a { --gi: var(--gi-a); --gi-s: var(--gi-a-shade); --lapel: var(--gi-a-lapel); --skin: var(--skin-a); --skin-s: var(--skin-a-shade); --hair: var(--hair-a); --shine: var(--hair-a-shine); --iris: #1d58d6; }
+  .an-b { --gi: var(--gi-b); --gi-s: var(--gi-b-shade); --lapel: var(--gi-b-lapel); --skin: var(--skin-b); --skin-s: var(--skin-b-shade); --hair: var(--hair-b); --shine: var(--hair-b-shine); --iris: #7b2f1c; }
+  .an-a.an-far { --gi: #265acb; --skin: var(--skin-a-shade); }
+  .an-b.an-far { --gi: #d3dcf3; --gi-s: #a5b3db; --skin: var(--skin-b-shade); }
+  .an-gi { fill: var(--gi); } .an-gi-shade { fill: var(--gi-s); } .an-lapel { fill: var(--lapel); }
+  .an-skin { fill: var(--skin); } .an-skin-shade { fill: var(--skin-s); }
+  .an-hair { fill: var(--hair); } .an-shine { fill: var(--shine); }
+  .an-white { fill: #fff; } .an-iris { fill: var(--iris); }
+  .an-lash { stroke: #15142b; stroke-width: 1.9; } .an-brow { stroke: var(--hair); stroke-width: 1.7; }
+  .an-belt-a { fill: var(--belt-a); } .an-belt-b { fill: var(--belt-b); } .an-tip { fill: #15182b; }
+  .an-shadow { fill: #171a3a; opacity: 0.22; }
+  .an-rays { fill: #fff; }
+  .hero-fight .an-rays { fill-opacity: 0.3; }
+
+  .sc-sky { fill: var(--sky-low); } .sc-sky-low { fill: color-mix(in oklab, var(--sky-low) 55%, #fff4dd); }
+  .sc-cloud { fill: var(--cloud); } .sc-cloud-2 { fill: var(--cloud-2); }
+  .sc-far { fill: var(--far); } .sc-snow { fill: var(--snow); } .sc-near { fill: var(--near); }
+  .sc-wood { fill: var(--wood); } .sc-wall { fill: var(--wall); } .sc-mat { fill: var(--mat); }
+  .sc-seam { stroke: var(--seam); stroke-width: 1; }
+
+  /* Cielos de cabecera, según la hora */
+  .sky { position: relative; isolation: isolate; overflow: hidden; color: #fff; background: linear-gradient(var(--sky) 25%, var(--sky-low) 100%); }
+  .sky > * { position: relative; }
+  .sky > svg.absolute { overflow: visible; }
+  .sky > svg.absolute, .sky > .stars { position: absolute; z-index: -1; }
+  .sky[data-hour='tarde'] { --sky: #7a2f8f; --sky-low: #ff9a5c; --cloud: #ffd9b0; --cloud-2: #f7a088; --far: #8a4d94; --snow: #ffe3c4; --near: #4c2c6e; }
+  .sky[data-hour='noche'] { --sky: #12143d; --sky-low: #3a3f8f; --cloud: #5560a8; --cloud-2: #3f488c; --far: #333b7c; --snow: #b9c6f5; --near: #1c2152; }
+  .sky .btn-quiet { background: rgb(255 255 255 / 0.95); color: #171a3a; }
+  .app-top { background: var(--sky); padding-bottom: 0.25rem; }
+  [data-sky='tarde'] .app-top { background: #7a2f8f; } [data-sky='noche'] .app-top { background: #12143d; }
+  .stars { inset: 0; }
+  .stars i { position: absolute; border-radius: 50%; background: #fff; }
+  .btn-sun { @apply bg-tape text-[#171a3a] enabled:hover:bg-[#ffe07a]; border: 2.5px solid #171a3a; }
+
+  /* Viñetas: márgenes inclinados, como una página que se lee de corrido */
+  .panel-manga { @apply relative overflow-hidden bg-sheet; border: 2.5px solid var(--line-ink); }
+  .bubble { position: relative; background: #fff; color: #171a3a; border: 2.5px solid #171a3a; border-radius: 1.75rem; }
+  .bubble::after { content: ''; position: absolute; left: 2.5rem; bottom: -1.05rem; width: 1.1rem; height: 1.1rem; background: #fff; border: solid #171a3a; border-width: 0 2.5px 2.5px 0; clip-path: polygon(0 0, 100% 0, 100% 100%); transform: skewX(20deg); }
   .fig-in { animation: appear var(--base) var(--out); }
   .caption { @apply flex min-h-16 flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-2 text-center font-semibold leading-snug; text-wrap: balance; }
 
@@ -153,6 +195,9 @@
   .belt-tail { width: 1.75rem; }
 }
 
+@keyframes float { to { transform: translateX(2.5%); } }
+.cloud-slow { animation: float 38s ease-in-out infinite alternate; }
+.cloud-fast { animation: float 24s ease-in-out infinite alternate-reverse; }
 @keyframes stitch { from { transform: scaleX(0); } }
 @keyframes wrap { from { transform: scaleY(0); } }
 @keyframes appear { from { opacity: 0; } }
@@ -179,6 +224,7 @@ main { view-transition-name: page; }
 [data-dir='-1'] { --shift: -1.5rem; }
 
 /* Portada */
+.hero-fight { display: block; width: 116%; max-width: none; margin: -1.5rem -8% 0; overflow: visible; }
 .hero-line { display: block; overflow: hidden; padding-block: 0.08em; margin-block: -0.08em; }
 .hero-line > span { display: block; animation: line-up 800ms var(--out) backwards; animation-delay: calc(var(--n) * 90ms); }
 @supports (animation-timeline: view()) {
